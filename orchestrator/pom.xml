@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.1.2</version>
+    <version>4.1.3</version>
     <relativePath/>
   </parent>
 
@@ -22,18 +22,9 @@
     <java.version>21</java.version>
     <!-- Client version matches the orchestration cluster version (see infra) -->
     <camunda.version>8.9.23</camunda.version>
-    <spring-modulith.version>2.1.2</spring-modulith.version>
+    <spring-modulith.version>2.1.3</spring-modulith.version>
     <!-- Generates the forecasting service client from contracts/forecasting/openapi.yaml at build time (ADR 0030) -->
-    <openapi-generator.version>7.27.0</openapi-generator.version>
-
-    <!--
-      Dependency alignment overrides. Re-check on every Camunda or Spring Boot upgrade.
-      Camunda client 8.9.23 is compiled against Apache HttpClient 5.6.4 / HttpCore 5.4.4, while Spring Boot 4.0.8
-      manages 5.5.2 / 5.3.6. Without these overrides the client fails at startup with NoSuchMethodError
-      (found in spike 001).
-    -->
-    <httpclient5.version>5.6.4</httpclient5.version>
-    <httpcore5.version>5.4.4</httpcore5.version>
+    <openapi-generator.version>7.28.0</openapi-generator.version>
   </properties>
 
   <dependencyManagement>
