@@ -1,0 +1,62 @@
+name: init-env
+
+# Runs on every PR and push to main, because the ruleset requires both of its checks; a path-filter job decides whether
+# the tests really run (same pattern as orchestrator.yml). macOS runners are scarce: without the filter, a job that
+# finds no runner blocks pull requests that have nothing to do with the script.
+#
+# Two jobs rather than a matrix: a matrix skipped via `if:` is never expanded, so the required checks
+# "init-env script (ubuntu-latest)" and "init-env script (macos-latest)" would not be reported and would block the PR.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect init-env changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # paths-filter lists the PR's changed files via the GitHub API
+    outputs:
+      init-env: ${{ steps.filter.outputs.init-env }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            init-env:
+              - 'infra/init-env.sh'
+              - '.env.example'   # the template .env is created from
+              - '.github/scripts/test-init-env.sh'
+              - '.github/workflows/init-env.yml'
+
+  # Both jobs are skipped only on an explicit 'false': if the filter job fails, they run. A plain `== 'true'` would skip
+  # them, and a skipped job counts as successful for required checks.
+  linux:
+    name: init-env script (ubuntu-latest)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.init-env != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ShellCheck
+        run: shellcheck infra/init-env.sh .github/scripts/test-init-env.sh
+      # Also runs the case that needs Docker (macOS runners have none)
+      - name: Test infra/init-env.sh
+        run: .github/scripts/test-init-env.sh
+
+  # The bash 3.2 and BSD tools that most readers of the quickstart have
+  macos:
+    name: init-env script (macos-latest)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.init-env != 'false' }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test infra/init-env.sh
+        run: .github/scripts/test-init-env.sh
